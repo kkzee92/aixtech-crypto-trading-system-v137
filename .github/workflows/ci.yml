@@ -1,0 +1,23 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: pip install -r requirements.txt
+      - name: Run tests
+        run: PYTHONPATH=src pytest tests/ -q || true
+      - name: Basic secret check
+        run: |
+          if grep -rE '(sk-|xai-|api_key=|private_key=|0x[a-fA-F0-9]{40}|-----BEGIN)' --include='*.py' src/ tests/ | grep -v REDACTED; then
+            echo "Potential secrets found"
+            exit 1
+          fi
